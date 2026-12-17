@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MijahKu — Kalender Kawin Ikan Berdasarkan Bulan</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=IBM+Plex+Mono:wght@500;600&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Public Sans', sans-serif; background: #FBF9F5; color: #1C1917; }
+    h1, h2, .font-serif-title { font-family: 'Fraunces', serif; }
+    .font-mono-num { font-family: 'IBM Plex Mono', monospace; font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <header class="bg-[#FBF9F5] border-b border-stone-300 sticky top-0 z-20">
+    <div class="max-w-4xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
+      <span class="font-serif-title text-2xl font-bold">MijahKu</span>
+      <nav class="flex items-center gap-4 text-sm sm:text-base font-medium">
+        <button onclick="switchTab('hari-ini')" id="tab-hari-ini" class="underline underline-offset-8 decoration-2 decoration-[#0F4C5C]">Hari Ini</button>
+        <button onclick="switchTab('kalender')" id="tab-kalender" class="text-stone-600">Kalender</button>
+        <button onclick="switchTab('catatan')" id="tab-catatan" class="text-stone-600">Catatan</button>
+      </nav>
+      <button onclick="jumpBestDay()" class="px-3 py-2 text-xs sm:text-sm font-medium bg-[#0F4C5C] text-white rounded-sm">Cari Hari Pas</button>
+    </div>
+  </header>
+
+  <main class="max-w-4xl w-full mx-auto px-4 py-6 flex-1">
+    <!-- TAB 1: HARI INI -->
+    <section id="view-hari-ini" class="grid grid-cols-1 md:grid-cols-12 gap-6">
+      <div class="md:col-span-5 space-y-5">
+        <div class="bg-white border border-stone-300 p-5 rounded-sm">
+          <h2 class="text-lg font-semibold mb-3">1. Pilih Jenis Ikan</h2>
+          <div class="grid grid-cols-2 gap-2.5" id="fish-buttons"></div>
+        </div>
+
+        <div class="bg-white border border-stone-300 p-5 rounded-sm space-y-3">
+          <div class="flex justify-between items-baseline">
+            <h2 class="text-lg font-semibold">2. Suhu Air Kolam</h2>
+            <span id="ideal-range" class="text-xs font-mono-num text-stone-500"></span>
+          </div>
+          <div class="flex items-center justify-between bg-[#FBF9F5] border border-stone-300 p-2 rounded-sm">
+            <button onclick="adjustTemp(-1)" class="w-11 h-11 bg-white border border-stone-300 text-xl font-bold">-</button>
+            <div class="text-3xl font-bold font-mono-num"><span id="temp-display">27</span> °C</div>
+            <button onclick="adjustTemp(1)" class="w-11 h-11 bg-white border border-stone-300 text-xl font-bold">+</button>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <button onclick="setTemp(24)" class="h-10 border border-stone-300 bg-[#FBF9F5] text-sm font-medium">Dingin</button>
+            <button onclick="setIdealTemp()" class="h-10 border border-[#0F4C5C] bg-[#0F4C5C] text-white text-sm font-medium">Hangat Pas</button>
+            <button onclick="setTemp(32)" class="h-10 border border-stone-300 bg-[#FBF9F5] text-sm font-medium">Panas</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="md:col-span-7 space-y-5">
+        <div class="bg-[#0B1922] text-white border border-stone-300 p-6 rounded-sm space-y-4">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <div id="moon-name" class="text-lg font-semibold">Bulan Purnama</div>
+              <div id="date-countdown" class="text-sm text-stone-300"></div>
+            </div>
+            <span id="status-badge" class="px-3 py-1.5 text-sm font-semibold rounded-sm"></span>
+          </div>
+          <h1 id="verdict-headline" class="text-2xl sm:text-3xl font-bold leading-snug"></h1>
+          <p id="verdict-action" class="text-stone-200 text-base"></p>
+        </div>
+
+        <div class="bg-white border border-stone-300 p-5 rounded-sm">
+          <h2 class="text-lg font-semibold pb-2 border-b border-stone-200">Yang Perlu Disiapin</h2>
+          <div id="checklist-box" class="divide-y divide-stone-200 mt-1"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: KALENDER -->
+    <section id="view-kalender" class="hidden space-y-4">
+      <div class="bg-white border border-stone-300 p-4 flex items-center justify-between">
+        <h2 id="cal-month-title" class="text-xl font-semibold capitalize"></h2>
+        <div class="flex gap-2">
+          <button onclick="changeMonth(-1)" class="px-3 h-10 border border-stone-300 bg-[#FBF9F5]">‹</button>
+          <button onclick="changeMonth(1)" class="px-3 h-10 border border-stone-300 bg-[#FBF9F5]">›</button>
+        </div>
+      </div>
+      <div class="bg-white border border-stone-300">
+        <div class="grid grid-cols-7 border-b border-stone-300 text-center text-sm font-semibold py-2 bg-[#F3F0EA]">
+          <div>Sen</div><div>Sel</div><div>Rab</div><div>Kam</div><div>Jum</div><div>Sab</div><div>Min</div>
+        </div>
+        <div id="cal-grid" class="grid grid-cols-7"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: CATATAN -->
+    <section id="view-catatan" class="hidden bg-white border border-stone-300 p-6 space-y-5">
+      <h2 class="text-2xl font-semibold">Catat Jadwal Mijah</h2>
+      <form onsubmit="addLog(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+        <input id="log-pond" type="text" value="Kolam 1" placeholder="Nama Kolam" class="sm:col-span-4 h-11 px-3 border border-stone-300 bg-[#FBF9F5]" />
+        <select id="log-fish" class="sm:col-span-3 h-11 px-3 border border-stone-300 bg-[#FBF9F5]">
+          <option value="lele">Ikan Lele</option>
+          <option value="nila">Ikan Nila</option>
+          <option value="bandeng">Ikan Bandeng</option>
+          <option value="gurame">Ikan Gurame</option>
+        </select>
+        <input id="log-date" type="date" class="sm:col-span-3 h-11 px-3 border border-stone-300 bg-[#FBF9F5] font-mono-num" />
+        <button type="submit" class="sm:col-span-2 h-11 bg-[#0F4C5C] text-white font-medium">Simpan</button>
+      </form>
+      <div id="log-list" class="divide-y divide-stone-200 border-t border-stone-200 pt-2"></div>
+    </section>
+  </main>
+
+  <script>
+    const SYNODIC = 29.53058867;
+    const EPOCH = Date.UTC(2000, 0, 6, 18, 14, 0);
+    const FISH = {
+      lele: { name: 'Lele', full: 'Ikan Lele', min: 23, max: 31, idealMin: 26, idealMax: 28.5, hours: '21.00–03.00 WIB', pref: ['waxing_gibbous','full_moon','new_moon'], prep: ['first_quarter','waning_gibbous','waning_crescent'], steps: ['Kuras kolam & isi air baru 30–40 cm', 'Pasang 4–6 bilah kakaban ijuk', 'Puasakan induk 24 jam', 'Masukkan induk sekitar jam 17.00 WIB'] },
+      nila: { name: 'Nila', full: 'Ikan Nila', min: 24, max: 32, idealMin: 27, idealMax: 29.5, hours: '08.00–15.00 WIB', pref: ['waxing_gibbous','full_moon','waning_gibbous'], prep: ['first_quarter','new_moon','waxing_crescent'], steps: ['Ratakan dasar kolam pasir/lumpur tipis', 'Atur kedalaman air 60–80 cm', 'Beri pakan berprotein sebelum kawin', 'Siapkan 1 jantan banding 3 betina'] },
+      bandeng: { name: 'Bandeng', full: 'Ikan Bandeng', min: 26, max: 32, idealMin: 28, idealMax: 30.5, hours: '23.00–04.00 WIB', pref: ['full_moon','new_moon','waxing_gibbous','last_quarter'], prep: ['first_quarter','waning_gibbous','waxing_crescent'], steps: ['Jaga salinitas air stabil 30–34 ppt', 'Nyalakan aerasi & pasang jaring telur', 'Masukkan air laut saat pasang purnama', 'Panen telur sekitar jam 05.00 WIB'] },
+      gurame: { name: 'Gurame', full: 'Ikan Gurame', min: 24, max: 30, idealMin: 26, idealMax: 28, hours: '16.00–07.00 WIB', pref: ['waxing_crescent','first_quarter','waxing_gibbous'], prep: ['new_moon','full_moon'], steps: ['Pasang kerangka sarang (sosog) bambu', 'Sediakan tumpukan ijuk kering dekat sarang', 'Beri peneduh tanaman air di sudut kolam', 'Beri daun sente/kangkung segar'] }
+    };
+    const PHASES = { new_moon:'Bulan Baru', waxing_crescent:'Sabit Awal', first_quarter:'Perbani Awal', waxing_gibbous:'Cembung Awal', full_moon:'Bulan Purnama', waning_gibbous:'Cembung Akhir', last_quarter:'Perbani Akhir', waning_crescent:'Sabit Akhir' };
+
+    let state = { fish: 'lele', temp: 27, date: new Date(), viewY: new Date().getFullYear(), viewM: new Date().getMonth() };
+    state.date.setHours(12,0,0,0);
+
+    function getLunar(d) {
+      const n = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12, 0, 0, 0);
+      let age = ((n.getTime() - EPOCH) / 86400000) % SYNODIC;
+      if (age < 0) age += SYNODIC;
+      const r = age / SYNODIC;
+      let key = 'waning_crescent';
+      if (r < 0.035 || r >= 0.965) key = 'new_moon';
+      else if (r < 0.215) key = 'waxing_crescent';
+      else if (r < 0.285) key = 'first_quarter';
+      else if (r < 0.465) key = 'waxing_gibbous';
+      else if (r < 0.535) key = 'full_moon';
+      else if (r < 0.715) key = 'waning_gibbous';
+      else if (r < 0.785) key = 'last_quarter';
+      const toFull = Math.round((SYNODIC/2 - age) >= -0.5 ? Math.max(0, SYNODIC/2 - age) : SYNODIC/2 - age + SYNODIC);
+      return { key, name: PHASES[key], toFull };
+    }
+
+    function evaluate(fishKey, d, temp) {
+      const f = FISH[fishKey], l = getLunar(d);
+      const tOk = temp >= f.min && temp <= f.max;
+      const tIdeal = temp >= f.idealMin && temp <= f.idealMax;
+      const mPref = f.pref.includes(l.key), mPrep = f.prep.includes(l.key);
+      if (!tOk) return { level: 'wait', label: 'Tunggu Dulu', head: `Suhu ${temp}°C belum aman untuk ${f.name}, atur ke ${f.idealMin}–${f.idealMax}°C dulu.`, act: 'Stabilkan air kolam sebelum memasukkan induk.', l };
+      if (mPref && tIdeal) return { level: 'optimal', label: 'Waktu Terbaik', head: `${l.toFull <= 3 ? l.toFull + ' hari lagi bulan purnama' : l.name + ' lagi pas'}, suhu pas (${temp}°C). Waktunya mijahin ${f.name}!`, act: `Siapin kolam hari ini. Biasanya kawin pukul ${f.hours}.`, l };
+      if (mPref || mPrep) return { level: 'prepare', label: 'Siapin Kolam', head: `${l.toFull} hari lagi bulan purnama, mulai bersihin dan siapin kolamnya.`, act: `Pilih induk matang telur dan siapkan media kolam.`, l };
+      return { level: 'wait', label: 'Belum Waktunya', head: `Bulan belum pas untuk ${f.name}, tunggu ${l.toFull} hari lagi ke purnama.`, act: `Beri pakan induk teratur dulu agar telurnya matang.`, l };
+    }
+
+    function render() {
+      const f = FISH[state.fish], ev = evaluate(state.fish, state.date, state.temp);
+      document.getElementById('fish-buttons').innerHTML = Object.entries(FISH).map(([k, v]) =>
+        `<button onclick="state.fish='${k}';render()" class="p-3 border text-left font-semibold ${state.fish===k ? 'border-[#0F4C5C] bg-[#0F4C5C]/10' : 'border-stone-300 bg-[#FBF9F5]'}">${v.name}</button>`
+      ).join('');
+      document.getElementById('temp-display').textContent = state.temp;
+      document.getElementById('ideal-range').textContent = `Pas: ${f.idealMin}–${f.idealMax}°C`;
+      document.getElementById('moon-name').textContent = ev.l.name;
+      document.getElementById('date-countdown').textContent = `${state.date.toLocaleDateString('id-ID', {day:'numeric',month:'short',year:'numeric'})} · ${ev.l.toFull === 0 ? 'Hari ini Purnama' : ev.l.toFull + ' hari lagi Purnama'}`;
+      const badge = document.getElementById('status-badge');
+      badge.textContent = ev.label;
+      badge.className = `px-3 py-1.5 text-sm font-semibold rounded-sm ${ev.level==='optimal'?'bg-[#14532D]':ev.level==='prepare'?'bg-[#9A6B16]':'bg-stone-700'}`;
+      document.getElementById('verdict-headline').textContent = ev.head;
+      document.getElementById('verdict-action').textContent = ev.act;
+      document.getElementById('checklist-box').innerHTML = f.steps.map(s => `<label class="flex items-center gap-3 py-3 cursor-pointer"><input type="checkbox" class="w-5 h-5 accent-[#14532D]"><span>${s}</span></label>`).join('');
+      renderCalendar();
+      renderLogs();
+    }
+
+    function renderCalendar() {
+      document.getElementById('cal-month-title').textContent = new Date(state.viewY, state.viewM, 1).toLocaleDateString('id-ID', {month:'long', year:'numeric'});
+      const first = new Date(state.viewY, state.viewM, 1, 12,0,0,0);
+      const offset = (first.getDay() + 6) % 7;
+      let html = '';
+      for (let i = 0; i < 35; i++) {
+        const d = new Date(state.viewY, state.viewM, 1 - offset + i, 12,0,0,0);
+        const inM = d.getMonth() === state.viewM;
+        const ev = evaluate(state.fish, d, state.temp);
+        const bg = !inM ? 'bg-stone-50 text-stone-400' : ev.level==='optimal' ? 'bg-[#14532D]/10 text-[#14532D] font-semibold' : ev.level==='prepare' ? 'bg-[#B45309]/10 text-[#9A6B16]' : 'bg-white';
+        html += `<button onclick="state.date=new Date(${d.getTime()});switchTab('hari-ini');render()" class="h-20 p-2 border-r border-b border-stone-200 text-left flex flex-col justify-between ${bg}"><span class="font-mono-num text-sm">${d.getDate()}</span><span class="text-[11px]">${inM && ev.level==='optimal' ? '★ Pas' : inM && ev.level==='prepare' ? '▲ Siap' : ''}</span></button>`;
+      }
+      document.getElementById('cal-grid').innerHTML = html;
+    }
+
+    function adjustTemp(d) { state.temp = Math.max(20, Math.min(34, state.temp + d)); render(); }
+    function setTemp(t) { state.temp = t; render(); }
+    function setIdealTemp() { const f = FISH[state.fish]; state.temp = Math.round((f.idealMin + f.idealMax)/2); render(); }
+    function changeMonth(d) { state.viewM += d; if (state.viewM < 0) { state.viewM = 11; state.viewY--; } if (state.viewM > 11) { state.viewM = 0; state.viewY++; } renderCalendar(); }
+    function switchTab(t) {
+      ['hari-ini','kalender','catatan'].forEach(k => {
+        document.getElementById('view-'+k).classList.toggle('hidden', k !== t);
+        document.getElementById('tab-'+k).className = k === t ? 'underline underline-offset-8 decoration-2 decoration-[#0F4C5C]' : 'text-stone-600';
+      });
+    }
+    function jumpBestDay() {
+      const f = FISH[state.fish]; setIdealTemp();
+      const base = new Date(); base.setHours(12,0,0,0);
+      for (let i = 0; i <= 30; i++) {
+        const d = new Date(base.getFullYear(), base.getMonth(), base.getDate() + i, 12,0,0,0);
+        if (evaluate(state.fish, d, state.temp).level === 'optimal') { state.date = d; state.viewY = d.getFullYear(); state.viewM = d.getMonth(); break; }
+      }
+      switchTab('hari-ini'); render();
+    }
+    function addLog(e) {
+      e.preventDefault();
+      const logs = JSON.parse(localStorage.getItem('mijahku_simple_logs') || '[]');
+      logs.unshift({ id: Date.now(), pond: document.getElementById('log-pond').value || 'Kolam 1', fish: document.getElementById('log-fish').value, date: document.getElementById('log-date').value });
+      localStorage.setItem('mijahku_simple_logs', JSON.stringify(logs));
+      renderLogs();
+    }
+    function delLog(id) {
+      const logs = JSON.parse(localStorage.getItem('mijahku_simple_logs') || '[]').filter(x => x.id !== id);
+      localStorage.setItem('mijahku_simple_logs', JSON.stringify(logs));
+      renderLogs();
+    }
+    function renderLogs() {
+      const logs = JSON.parse(localStorage.getItem('mijahku_simple_logs') || '[]');
+      const list = document.getElementById('log-list');
+      list.innerHTML = '';
+      if (!logs.length) { list.innerHTML = '<p class="text-stone-500 py-3">Belum ada jadwal tersimpan.</p>'; return; }
+      logs.forEach(item => {
+        const row = document.createElement('div');
+        row.className = 'py-3 flex justify-between items-center';
+        const info = document.createElement('span');
+        info.textContent = `${item.pond} · ${FISH[item.fish]?.full || item.fish} · ${item.date}`;
+        const del = document.createElement('button');
+        del.textContent = 'Hapus';
+        del.className = 'text-sm text-rose-700 px-2 py-1';
+        del.onclick = () => delLog(item.id);
+        row.append(info, del);
+        list.appendChild(row);
+      });
+    }
+    document.getElementById('log-date').valueAsDate = new Date();
+    render();
+  </script>
+</body>
+</html>
